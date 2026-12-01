@@ -31,6 +31,7 @@ Necesita Python 3 con Pillow. Si faltan las tipografías DejaVu, conserva el `og
   - `BASE_URL`: por defecto la del sitio.
   - `OUT`: por defecto la raíz del repo.
   - `CONTACT_EMAIL`: si está, agrega al pie "Dejanos tu sugerencia" (mailto). También se puede poner como `"email"` en `fuente/datos/contacto.json`.
+- `fuente/datos/acceso.json`: el código de acceso de la página (`{"hash": "..."}`). Guarda solo la huella del código, nunca el código (el repo es público; **no escribas el código en ningún archivo ni mensaje de commit**). Con huella, la página muestra primero una pantalla de código y no arranca hasta que se ingresa bien (`{{ACCESO_HASH}}` en `template.html`; la clase `cerrada` en `<html>`). Vacía, o sin el archivo, la página queda abierta. Para cambiar el código: `python fuente/herramientas/codigo_acceso.py NUEVO` y armar de nuevo. Es un cartel, no una cerradura: el sitio es estático y la comprobación se hace en el navegador, así que quien sabe mirar el código de la página la saltea. Además bloquea el uso en grupos abiertos, el posicionamiento en Google y la aprobación de AdSense. `privacidad.html`, `terminos.html` y `anunciar.html` siguen abiertas.
 - `fuente/datos/contacto.json`: el contacto del dueño. Hoy tiene el WhatsApp (`whatsapp`, con 549 adelante, y `telefono_visible`). Si hay WhatsApp o mail, el armado agrega al pie "Anunciá tu negocio" y genera `anunciar.html`.
 - `fuente/anunciar.html`: página para comercios que quieran anunciar. Tiene las marcas `{{BOTON_CONTACTO}}` y `{{DATOS_CONTACTO}}`, que el armado reemplaza. Está en `CORE` y `pageKey` de `sw_template.js` (marca `/*ANUNCIAR*/`) y en `sitemap.xml`.
 - `fuente/privacidad.html` y `fuente/terminos.html`: se copian tal cual.
@@ -119,7 +120,7 @@ El dueño pidió que la página **no parezca hecha con IA** y que use el color d
 - Abajo, la información para buscadores (tablas y preguntas frecuentes) está en bloques que se abren y se cierran con un toque. En pantallas grandes empiezan abiertos.
 - Funciona sin conexión.
 
-Claves que guarda en `localStorage`: `urq.recent`, `urq.last`, `urq.avisos`, `urq.alarm`, `urq.lead`, `urq.icono` (el aviso del ícono ya se cerró).
+Claves que guarda en `localStorage`: `urq.recent`, `urq.last`, `urq.avisos`, `urq.alarm`, `urq.lead`, `urq.icono` (el aviso del ícono ya se cerró), `urq.acceso` (la huella del código ya ingresado; también en `sessionStorage` y, como último recurso, en `window.name`).
 
 ## Pendientes
 

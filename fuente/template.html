@@ -35,6 +35,43 @@
 <!-- La tipografía carga aparte: si la señal es mala, la página aparece igual con una letra del sistema. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap"></noscript>
+<script>
+/* Código de acceso. Es un cartel, no una cerradura: la comprobación se hace en el navegador y sirve para que no entre cualquiera por casualidad.
+   La huella del código sale de fuente/datos/acceso.json (se arma con fuente/herramientas/codigo_acceso.py). Si está vacía, la página queda abierta.
+   Mientras está cerrada, la página no arranca (ver "cerrada" en el script de abajo). Al ingresar el código bien, se guarda en el navegador y se recarga. */
+(function(){
+var H = "{{ACCESO_HASH}}", K = 'urq.acceso';
+if (!H) return;
+function huella(t){
+  var h1 = 0xdeadbeef, h2 = 0x41c6ce57, i, c;
+  for (i = 0; i < t.length; i++){ c = t.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507); h1 ^= Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507); h2 ^= Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+function sabe(){
+  try { if (localStorage.getItem(K) === H) return true; } catch(e){}
+  try { if (sessionStorage.getItem(K) === H) return true; } catch(e){}
+  return window.name === K + ':' + H;
+}
+if (sabe()) return;
+document.documentElement.className += ' cerrada';
+document.addEventListener('DOMContentLoaded', function(){
+  var f = document.getElementById('puertaForm'), inp = document.getElementById('puertaCod'), err = document.getElementById('puertaErr');
+  if (!f) return;
+  f.addEventListener('submit', function(e){
+    e.preventDefault();
+    if (huella('urq:' + inp.value.replace(/\s+/g, '')) !== H){ err.hidden = false; inp.select(); return; }
+    try { localStorage.setItem(K, H); } catch(x){}
+    try { sessionStorage.setItem(K, H); } catch(x){}
+    if (!sabe()) window.name = K + ':' + H;
+    location.reload();
+  });
+  inp.addEventListener('input', function(){ err.hidden = true; });
+  inp.focus();
+});
+})();
+</script>
 <style>
 /*
   Tren Urquiza horarios — sistema
@@ -314,10 +351,36 @@ dialog.sheet:not([open]){display:none}
 
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--carbon);color:#fff;padding:10px 16px;border-radius:18px;font-size:15px;line-height:1.35;text-align:center;z-index:50;width:max-content;max-width:90vw;max-width:min(90vw,420px);white-space:normal}
 
+/* pantalla del código de acceso: solo se ve si la página está cerrada */
+#puerta{display:none}
+html.cerrada body > *:not(#puerta){display:none !important}
+html.cerrada #puerta{display:flex;min-height:100vh;min-height:100dvh;align-items:center;justify-content:center;padding:24px 16px}
+.puerta-in{width:100%;max-width:380px;background:var(--papel);border-radius:14px;padding:24px 20px 20px;text-align:center}
+.puerta-in svg{width:48px;height:48px}
+.puerta-in h2{font-size:24px;font-weight:800;font-stretch:88%;letter-spacing:-.01em;margin:10px 0 6px}
+.puerta-in p{margin:0;font-size:16px;color:var(--riel)}
+.puerta-in input{display:block;width:100%;margin-top:16px;padding:13px 14px;border-radius:12px;border:1.5px solid var(--junta);background:var(--anden);font-size:26px;font-weight:700;text-align:center;letter-spacing:.18em;font-feature-settings:"tnum" 1}
+.puerta-in .puerta-err{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--mostaza-tinta);color:var(--mostaza-texto);font-size:15px;font-weight:600}
+.puerta-in button{display:block;width:100%;margin-top:12px;padding:14px;border:0;border-radius:12px;background:var(--mostaza);color:var(--carbon);font-size:18px;font-weight:800}
+.puerta-in .puerta-pie{margin-top:16px;font-size:15px}
+.puerta-in .puerta-links{margin-top:10px;display:flex;justify-content:center;gap:18px;font-size:15px}
+
 @media (prefers-reduced-motion: reduce){.flip{animation:none}.mk{transition:none}}
 </style>
 </head>
 <body>
+<div id="puerta">
+  <form class="puerta-in" id="puertaForm" autocomplete="off" novalidate>
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="1.5" width="26" height="29" rx="8" fill="#eaa81c"/><rect x="6.5" y="5.5" width="19" height="10" rx="3" fill="#22292b"/><circle cx="10.5" cy="23" r="2.4" fill="#22292b"/><circle cx="21.5" cy="23" r="2.4" fill="#22292b"/></svg>
+    <h2>Esta página es privada</h2>
+    <p>Ingresá el código para ver los horarios.</p>
+    <input id="puertaCod" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="20" aria-label="Código de acceso" aria-describedby="puertaErr">
+    <p class="puerta-err" id="puertaErr" role="alert" hidden>Ese código no es el correcto. Probá de nuevo.</p>
+    <button type="submit">Entrar</button>
+    <p class="puerta-pie">¿No tenés el código? Pedíselo a quien te pasó el link.</p>
+    <p class="puerta-links"><a href="privacidad.html">Privacidad</a><a href="terminos.html">Términos</a></p>
+  </form>
+</div>
 <header class="top">
   <a class="brand" href="./" aria-label="Tren Urquiza horarios, inicio">
     <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="1.5" width="26" height="29" rx="8" fill="#eaa81c"/><rect x="6.5" y="5.5" width="19" height="10" rx="3" fill="#22292b"/><circle cx="10.5" cy="23" r="2.4" fill="#22292b"/><circle cx="21.5" cy="23" r="2.4" fill="#22292b"/></svg>
@@ -501,6 +564,15 @@ var ADS_SLOTS = { medio:"", final:"" };
 /* ===== CONTADOR DE VISITAS =====
    Cloudflare Web Analytics (gratis, sin cookies). Pegar acá el token que da Cloudflare. */
 var CF_ANALYTICS_TOKEN = "93d73272598542e3809497a18d597fdf";
+function contador(){
+  if (!CF_ANALYTICS_TOKEN) return;
+  var cf = document.createElement('script'); cf.defer = true; cf.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  cf.setAttribute('data-cf-beacon', JSON.stringify({token:CF_ANALYTICS_TOKEN})); document.body.appendChild(cf);
+}
+
+/* ===== CÓDIGO DE ACCESO =====
+   Si la página está cerrada (ver el script del head), no arranca nada hasta que se ingrese el código. Igual se cuenta la visita. */
+if (/(^|\s)cerrada(\s|$)/.test(document.documentElement.className)){ contador(); return; }
 
 var RAW = JSON.parse(document.getElementById('data').textContent);
 var ST = [
@@ -1184,10 +1256,7 @@ writeHash();
 render();
 render();
 setupAds();
-if (CF_ANALYTICS_TOKEN){
-  var cf = document.createElement('script'); cf.defer = true; cf.src = 'https://static.cloudflareinsights.com/beacon.min.js';
-  cf.setAttribute('data-cf-beacon', JSON.stringify({token:CF_ANALYTICS_TOKEN})); document.body.appendChild(cf);
-}
+contador();
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
 }

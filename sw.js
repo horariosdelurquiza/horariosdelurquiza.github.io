@@ -1,5 +1,5 @@
 /* Tren Urquiza horarios: guarda la página para usarla sin señal. */
-var CACHE = 'urquiza-90125b36b4';
+var CACHE = 'urquiza-d0646ff408';
 var CORE = ['./', './index.html', './privacidad.html', './terminos.html', './anunciar.html', './manifest.webmanifest', './favicon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function(e){

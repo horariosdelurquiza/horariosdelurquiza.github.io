@@ -4,6 +4,7 @@ Uso (desde la raíz del repo):  python fuente/build.py
 Escribe index.html, privacidad.html, terminos.html, anunciar.html, sw.js, íconos, og.png, manifest y README.md en la raíz.
 El contacto sale de fuente/datos/contacto.json (whatsapp, telefono_visible y, si hay, email): activa «Anunciá tu negocio» y la página anunciar.html.
 Con un email (en el json o con la variable CONTACT_EMAIL) se suma «Dejanos tu sugerencia».
+Si fuente/datos/acceso.json tiene una huella ({"hash": "..."}, se genera con fuente/herramientas/codigo_acceso.py), la página pide un código para entrar.
 Variables opcionales: BASE_URL, OUT, CONTACT_EMAIL.
 """
 import json, os, statistics, html, shutil
@@ -158,6 +159,13 @@ if CONTACT_EMAIL:
     items_contacto.append('<li><a href="mailto:' + CONTACT_EMAIL + '?subject=Sugerencia%20para%20Tren%20Urquiza%20horarios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg>Dejanos tu sugerencia</a></li>')
 contacto = '\n      '.join(items_contacto)
 tpl = tpl.replace('<!--CONTACTO-->', contacto)
+# --- código de acceso: la huella sale de fuente/datos/acceso.json ({"hash": "..."}); vacía o sin archivo, la página queda abierta
+try:
+    ACCESO_HASH = json.load(open(os.path.join(SRC, 'datos', 'acceso.json'), encoding='utf-8')).get('hash', '')
+except FileNotFoundError:
+    ACCESO_HASH = ''
+assert all(c.isalnum() for c in ACCESO_HASH), 'acceso.json: la huella tiene que ser solo letras y números'
+tpl = tpl.replace('{{ACCESO_HASH}}', ACCESO_HASH)
 page = tpl.replace('/*DATA*/', json.dumps(DATA, separators=(',',':'))).replace('<!--INFO-->', INFO).replace('{{WA_TEXT}}', urllib.parse.quote('Para ver cuándo pasa el próximo tren Urquiza: ' + BASE_URL)).replace('{{FB_URL}}', urllib.parse.quote(BASE_URL, safe='')).replace('{{BASE_URL}}', BASE_URL)
 open(f'{OUT}/index.html', 'w', encoding='utf-8').write(page)
 import hashlib
