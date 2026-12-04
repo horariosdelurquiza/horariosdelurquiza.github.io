@@ -23,11 +23,16 @@ self.addEventListener('fetch', function(e){
   var req = e.request;
   if (req.method !== 'GET') return;
   var url = new URL(req.url);
+  /* Lo que está en una subcarpeta del sitio (por ejemplo /rumbo/) es de otro proyecto: no se toca ni se guarda. */
+  if (url.origin === self.location.origin){
+    var base = new URL('./', self.location).pathname;
+    if (url.pathname.indexOf(base) !== 0 || url.pathname.slice(base.length).indexOf('/') >= 0) return;
+  }
   /* La página: primero internet (así llegan los horarios nuevos), si no hay señal, la copia guardada. */
   if (req.mode === 'navigate'){
     e.respondWith(fetch(req).then(function(res){
-      var copy = res.clone();
-      caches.open(CACHE).then(function(c){ c.put(pageKey(url), copy); });
+      /* solo se guarda una página que llegó bien (no un error ni una redirección, como /rumbo sin la barra final) */
+      if (res.ok){ var copy = res.clone(); caches.open(CACHE).then(function(c){ c.put(pageKey(url), copy); }); }
       return res;
     }).catch(function(){
       return caches.match(pageKey(url));
